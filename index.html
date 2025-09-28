@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance.AI Agent Demo - Dynamic Data</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f4f7f9; }
+        .chat-box pre { white-space: pre-wrap; word-wrap: break-word; font-family: 'Inter', sans-serif; }
+        .tab-button { transition: all 0.2s; }
+        .tab-content.grid { display: grid; }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-center p-4">
+    <div class="container bg-white rounded-xl shadow-2xl w-full max-w-6xl p-6 md:p-10">
+        <h1 class="text-3xl font-bold text-center text-blue-600 mb-6">Finance.AI Personalized Agent 💰</h1>
+        
+        <div class="mb-4 border-b border-gray-200">
+            <ul class="flex flex-wrap -mb-px" id="myTab" role="tablist">
+                <li class="mr-2" role="presentation">
+                    <button class="tab-button inline-block p-4 border-b-2 rounded-t-lg font-medium text-lg" id="chat-tab" data-tab="chat" type="button" role="tab" aria-selected="true">AI Chat & Analysis</button>
+                </li>
+                <li role="presentation">
+                    <button class="tab-button inline-block p-4 border-b-2 rounded-t-lg font-medium text-lg border-transparent hover:text-gray-600 hover:border-gray-300" id="data-tab" data-tab="data" type="button" role="tab" aria-selected="false">Data Consolidation & Security</button>
+                </li>
+            </ul>
+        </div>
+
+        <div id="myTabContent">
+            
+            <div class="tab-content grid md:grid-cols-2 gap-8" id="chat-content" role="tabpanel">
+                <div>
+                    <h2 class="text-xl font-semibold mb-3 text-gray-700">Conversational Insights</h2>
+                    <div id="chat-box" class="chat-box border border-gray-300 rounded-lg p-4 h-96 overflow-y-auto bg-gray-50 shadow-inner">
+                        <div class="agent-response text-left mb-2 p-3 rounded-xl bg-blue-100 text-blue-800 rounded-tl-none">
+                            Hello! I'm your agent. Please input your data in the **Data Consolidation** tab first. Then, ask me:
+                            <span class="font-mono bg-blue-200 p-1 rounded text-sm block mt-1">What is my net worth today?</span>
+                            <span class="font-mono bg-blue-200 p-1 rounded text-sm block mt-1">Can I afford a 60 lakh home loan?</span>
+                        </div>
+                    </div>
+                    <div class="input-area mt-4 flex space-x-2">
+                        <input type="text" id="user-input" placeholder="Ask your financial question..." 
+                               class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                               onkeydown="if(event.key === 'Enter') sendMessage()">
+                        <button onclick="sendMessage()" class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-150 shadow-md">
+                            Send
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-xl font-semibold mb-3 text-gray-700" id="viz-title">Simulation Analysis</h2>
+                    <div id="visualization" class="border border-gray-300 rounded-lg p-4 bg-white shadow-inner h-96 flex items-center justify-center">
+                        <p class="text-center text-gray-500">Net Worth results will be displayed as text analysis. Loan simulations will show a chart.</p>
+                    </div>
+                    <div id="summary" class="mt-4 p-3 bg-gray-100 rounded-lg border border-gray-200 text-sm">
+                        <p class="font-semibold text-gray-700">Loan DTI Assumptions (Hardcoded for DTI check):</p>
+                        <p id="income-summary" class="text-gray-600 font-medium">Annual Income: <span class="text-green-600">₹1,200,000</span></p>
+                        <p id="debt-summary" class="text-gray-600 font-medium">Existing Monthly Debt: <span class="text-red-600">₹20,000</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content hidden" id="data-content" role="tabpanel">
+                <h2 class="text-xl font-semibold mb-3 text-gray-700">Dynamic Data Consolidation & Security (MVP Simulation)</h2>
+                
+                <div class="bg-gray-50 p-6 rounded-lg shadow-md mb-6 flex flex-wrap gap-4 items-end">
+                    <input type="date" id="data-date" value="2024-09-01" class="p-2 border rounded flex-1 min-w-[150px]">
+                    <select id="data-type" class="p-2 border rounded flex-1 min-w-[150px]">
+                        <option value="Asset">Asset (+NW)</option>
+                        <option value="Liability">Liability (-NW)</option>
+                    </select>
+                    <input type="text" id="data-desc" placeholder="Description (e.g., Savings, Loan)" class="p-2 border rounded flex-1 min-w-[200px]">
+                    <input type="number" id="data-value" placeholder="Value (INR)" class="p-2 border rounded flex-1 min-w-[100px]">
+                    <button onclick="addRecord()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-150">Add Record</button>
+                </div>
+                
+                <div class="bg-white p-4 rounded-lg border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Consolidated Financial Records (<span id="record-count">0</span>)</h3>
+                        <span class="text-sm font-bold text-red-600 bg-red-100 p-1 rounded-full px-3 shadow-inner">🔒 Encrypted BEFORE API Call (Simulated)</span>
+                    </div>
+                    
+                    <div class="overflow-x-auto h-80">
+                        <table id="data-table" class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50 sticky top-0">
+                                <tr>
+                                    <th class="text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                                    <th class="text-left text-xs font-medium text-gray-500 uppercase">Type (Sim. Encrypted)</th>
+                                    <th class="text-left text-xs font-medium text-gray-500 uppercase">Description (Sim. Encrypted)</th>
+                                    <th class="text-left text-xs font-medium text-gray-500 uppercase">Value (Sim. Encrypted)</th>
+                                    <th class="text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="data-table-body" class="bg-white divide-y divide-gray-200">
+                                </tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">These records simulate the secure aggregation of data from banks, which is then encrypted and sent to the API for analysis.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT START ---
+        
+        const API_URL = 'http://127.0.0.1:5000/ask_agent';
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const dataTableBody = document.getElementById('data-table-body');
+        const recordCountSpan = document.getElementById('record-count');
+        
+        // *FIXED:* The typo caused by the internal error has been corrected here:
+        const visualizationDiv = document.getElementById('visualization'); 
+        const vizTitle = document.getElementById('viz-title');
+        // END FIX
+
+        let financialRecords = []; // Stores the PLAIN TEXT objects that will be sent to the backend for ENCRYPTION
+
+        // --- TABS LOGIC ---
+        function switchTab(tabId) {
+            document.querySelectorAll('[data-tab]').forEach(tab => {
+                const isSelected = tab.getAttribute('data-tab') === tabId;
+                tab.classList.toggle('border-blue-600', isSelected);
+                tab.classList.toggle('text-blue-600', isSelected);
+                tab.classList.toggle('border-transparent', !isSelected);
+                tab.classList.toggle('hover:text-gray-600', !isSelected);
+                tab.classList.toggle('hover:border-gray-300', !isSelected);
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            const activeContent = document.getElementById(`${tabId}-content`);
+            if (activeContent) {
+                 // Use grid for the chat tab, block for others
+                activeContent.style.display = tabId === 'chat' ? 'grid' : 'block';
+            }
+        }
+
+        document.getElementById('chat-tab').addEventListener('click', (evt) => {
+            switchTab('chat');
+            evt.currentTarget.classList.add('active');
+        });
+        document.getElementById('data-tab').addEventListener('click', (evt) => {
+            switchTab('data');
+            evt.currentTarget.classList.add('active');
+        });
+
+        // Set initial tab state
+        document.addEventListener('DOMContentLoaded', () => {
+             switchTab('chat');
+             document.getElementById('chat-tab').classList.add('active');
+        });
+
+
+        // --- DYNAMIC DATA LOGIC ---
+
+        function visualEncrypt(str) {
+            if (str === null || str === undefined) return '';
+            // Simple base64 encoding to visually represent encryption
+            try {
+                return btoa(String(str)).replace(/=/g, '').substring(0, 30) + '...';
+            } catch (e) {
+                return 'ENCODING_ERROR...';
+            }
+        }
+
+        function renderRecords() {
+            dataTableBody.innerHTML = '';
+            financialRecords.forEach((record, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-100';
+                row.innerHTML = `
+                    <td class="whitespace-nowrap">${record.date}</td>
+                    <td class="whitespace-nowrap font-mono text-xs">${visualEncrypt(record.type)}</td>
+                    <td class="whitespace-nowrap font-mono text-xs">${visualEncrypt(record.description)}</td>
+                    <td class="whitespace-nowrap font-mono text-xs">***${visualEncrypt(record.value).slice(-10)}</td>
+                    <td class="text-right">
+                        <button onclick="removeRecord(${index})" class="text-red-500 hover:text-red-700 text-sm">Remove</button>
+                    </td>
+                `;
+                dataTableBody.appendChild(row);
+            });
+            recordCountSpan.textContent = financialRecords.length;
+        }
+
+        function addRecord(initialRecord = null) {
+            let record;
+            if (initialRecord) {
+                record = initialRecord;
+            } else {
+                const date = document.getElementById('data-date').value;
+                const type = document.getElementById('data-type').value;
+                const desc = document.getElementById('data-desc').value.trim();
+                const value = document.getElementById('data-value').value;
+
+                if (!date || !desc || isNaN(parseFloat(value)) || parseFloat(value) <= 0) {
+                    alert("Please fill in a valid date, description, and positive value.");
+                    return;
+                }
+
+                record = { date: date, type: type, description: desc, value: parseFloat(value) };
+                
+                // Clear inputs (except date)
+                document.getElementById('data-desc').value = '';
+                document.getElementById('data-value').value = '';
+            }
+
+            financialRecords.push(record);
+            renderRecords();
+        }
+
+        function removeRecord(index) {
+            financialRecords.splice(index, 1);
+            renderRecords();
+        }
+        
+        // Populate initial mock data
+        addRecord({date: "2024-09-01", type: "Asset", description: "Checking Account Balance (Bank A)", value: 350000});
+        addRecord({date: "2024-09-01", type: "Asset", description: "Stock Portfolio Value (Broker Z)", value: 250000});
+        addRecord({date: "2024-09-01", type: "Liability", description: "Personal Loan Remaining (Credit Union)", value: 120000});
+        addRecord({date: "2024-08-01", type: "Asset", description: "Checking Account Balance (Bank A)", value: 300000}); // Old record for comparison
+        addRecord({date: "2024-08-01", type: "Liability", description: "Credit Card Debt", value: 50000}); // Old record for comparison
+        renderRecords();
+
+
+        // --- CHAT LOGIC ---
+
+        function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
+
+        function displayMessage(text, sender, isError = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = sender === 'user' ? 'text-right mb-2' : 'text-left mb-2';
+            
+            const contentSpan = document.createElement('span');
+            contentSpan.className = 'inline-block p-3 rounded-xl max-w-xs md:max-w-md shadow-md ' + 
+                                    (sender === 'user' ? 'bg-blue-500 text-white rounded-br-none' : 
+                                    (isError ? 'bg-red-200 text-red-800 rounded-tl-none border border-red-400' : 'bg-green-100 text-gray-800 rounded-tl-none'));
+            
+            const pre = document.createElement('pre');
+            pre.textContent = text;
+            contentSpan.appendChild(pre);
+            
+            messageDiv.appendChild(contentSpan);
+            chatBox.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function clearVisualization() {
+             Plotly.purge('visualization');
+             visualizationDiv.innerHTML = `<p class="text-center text-gray-500">Visualization results will appear here...</p>`;
+             vizTitle.textContent = "Simulation Analysis";
+        }
+        
+        // --- MAIN SEND MESSAGE FUNCTION ---
+        async function sendMessage() {
+            const query = userInput.value.trim();
+            if (query === "") return;
+
+            displayMessage(query, 'user');
+            userInput.value = '';
+
+            try {
+                const loadingMessage = "Processing query and running models...";
+                displayMessage(loadingMessage, 'agent');
+                
+                // 1. Send data (plain text, to be encrypted/decrypted in Python)
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        query: query,
+                        financial_records: financialRecords // Sending PLAIN data for Python to secure/process
+                    })
+                });
+
+                // Remove loading message
+                if (chatBox.lastChild && chatBox.lastChild.textContent.includes('Processing query')) {
+                     chatBox.lastChild.remove();
+                }
+
+                if (response.status === 404) {
+                     displayMessage("🚨 Error 404: API endpoint not found. Is the Flask server running on http://127.0.0.1:5000/ask_agent?", 'agent', true);
+                     return;
+                }
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                // --- Router: Process Intent ---
+                if (result.intent === 'SIMULATE_LOAN' && result.data) {
+                    // Loan Simulation (Local Math Logic)
+                    const data = result.data;
+                    const message = `VERDICT: ${data.verdict}\n\n` + 
+                                    `• Loan Amount: ₹${data.details.loan_amount.toLocaleString()}\n` +
+                                    `• New Monthly EMI: ₹${data.loan_emi.toLocaleString()}\n` +
+                                    `• New DTI Ratio: ${data.new_dti_percentage}%`;
+                    
+                    displayMessage(message, 'agent');
+                    plotSimulation(data);
+
+                } else if (result.intent === 'GET_NET_WORTH' && result.data) {
+                    // Net Worth Analysis (Live Gemini API Logic)
+                    const analysis = result.data.analysis;
+                    const count = result.data.decrypted_data_count;
+                    displayMessage(`*Net Worth Analysis (Live Gemini AI on ${count} Records)*:\n\n${analysis}`, 'agent');
+                    
+                    visualizationDiv.innerHTML = `<p class="text-center text-green-600 font-semibold mt-4">Successfully analyzed ${count} securely consolidated records.</p>`;
+                    vizTitle.textContent = "Gemini AI Analysis";
+
+                } else if (result.intent) {
+                    // Error handler for data dependency
+                    if(result.message && result.message.includes("Please input financial records")) {
+                         displayMessage(result.message, 'agent', true);
+                         switchTab('data'); // Switch to data entry on failure
+                    } else {
+                        displayMessage(`Intent '${result.intent}' recognized. Logic is not implemented yet.`, 'agent');
+                    }
+                    clearVisualization();
+
+                } else {
+                    displayMessage("Sorry, I couldn't understand your financial question.", 'agent');
+                    clearVisualization();
+                }
+
+            } catch (error) {
+                console.error("Fetch Error:", error);
+                displayMessage(`🚨 Error connecting to AI Agent. Is the Flask server running? Details: ${error.message}`, 'agent', true);
+                clearVisualization();
+            }
+        }
+
+        // --- Visualization Functions ---
+        function plotSimulation(data) {
+            const loanAmount = data.details.loan_amount;
+            const tenure = data.details.tenure_years;
+            const emi = data.loan_emi;
+            const maxPlotYears = Math.min(tenure, 30);
+            const years = Array.from({length: maxPlotYears + 1}, (_, i) => i); 
+            let currentBalance = loanAmount;
+            const balanceData = [loanAmount]; 
+            
+            for (let i = 1; i <= maxPlotYears; i++) {
+                const annualInterest = currentBalance * (data.details.interest_rate / 100);
+                const principalPaid = (emi * 12) - annualInterest;
+                currentBalance = Math.max(0, currentBalance - principalPaid);
+                balanceData.push(currentBalance);
+            }
+            
+            Plotly.purge('visualization'); 
+            const trace = { x: years, y: balanceData, mode: 'lines+markers', type: 'scatter', name: 'Outstanding Balance', line: { color: data.is_affordable ? '#10B981' : '#EF4444', width: 3 }, hovertemplate: 'Year: %{x}<br>Balance: ₹%{y:.0f}<extra></extra>' };
+            const layout = {
+                height: 350, margin: { l: 60, r: 20, t: 30, b: 40 }, title: false,
+                xaxis: { title: 'Year of Repayment', showgrid: true },
+                yaxis: { title: 'Outstanding Balance (₹)', showgrid: true, tickformat: ',.0f' },
+                hovermode: 'x unified',
+                annotations: [{
+                    x: 0.5, y: 1.15, xref: 'paper', yref: 'paper',
+                    text: `DTI: ${data.new_dti_percentage}% | ${data.verdict}`,
+                    showarrow: false, font: { size: 14, color: data.is_affordable ? '#059669' : '#DC2626', weight: 'bold' }
+                }]
+            };
+
+            Plotly.newPlot('visualization', [trace], layout, {responsive: true});
+            vizTitle.textContent = "Loan Simulation Analysis";
+        }
+        // --- JAVASCRIPT END ---
+    </script>
+</body>
+</html>
